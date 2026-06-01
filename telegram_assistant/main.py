@@ -33,7 +33,7 @@ def create_keyboard():
 
 def compile_digest(days_offset=0):
     target_date = datetime.now() + timedelta(days=days_offset)
-    date_str = target_date.strftime("%A, %B %d, %Y").upper()
+    date_str = target_date.strftime("%A, %d %B %Y").upper()
     
     header = "MORNING DIGEST" if days_offset == 0 else "EVENING PREVIEW"
     icon = "🌅" if days_offset == 0 else "🌙"
@@ -41,7 +41,7 @@ def compile_digest(days_offset=0):
     calendar_report = get_calendar(days_offset)
     weather_report = get_daily_weather(user_coords['lat'], user_coords['lon'], days_offset)
     
-    return f"{icon} *{header} - {date_str}*\n----------------------------------\n{calendar_report}\n{weather_report}"
+    return f"{icon} *{header}*\n*{date_str}*\n----------------------------------\n{calendar_report}\n{weather_report}"
 
 # ─── TELEGRAM LISTENERS ───
 
@@ -58,7 +58,7 @@ def handle_location(message):
     with open("location.json", "w") as f:
         json.dump(user_coords, f)
         
-    bot.reply_to(message, "✅ Exact GPS location saved! Your weather data is now hyper-localized.", reply_markup=create_keyboard())
+    bot.reply_to(message, "✅ Exact GPS location saved! Your weather data is now pin-pointed.", reply_markup=create_keyboard())
 
 @bot.message_handler(func=lambda msg: msg.text in ["🔄 Update", "/update"])
 def send_update(message):
@@ -93,7 +93,7 @@ def scheduled_evening_alarm():
 
 if __name__ == "__main__":
     scheduler = BackgroundScheduler()
-    scheduler.add_job(scheduled_morning_alarm, 'cron', hour=5, minute=0)
+    scheduler.add_job(scheduled_morning_alarm, 'cron', hour=5, minute=15)
     scheduler.add_job(scheduled_evening_alarm, 'cron', hour=21, minute=0)
     scheduler.start()
     
