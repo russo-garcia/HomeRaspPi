@@ -8,10 +8,11 @@ import telebot
 from telebot.types import ReplyKeyboardMarkup, KeyboardButton
 from dotenv import load_dotenv
 
+load_dotenv()
 
 # --- CONFIGURATION ---
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
-CHAT_ID = os.eng("CHAT_ID")
+CHAT_ID = os.getenv("CHAT_ID")
 HOSTNAME = "8.8.8.8"      # Google DNS
 CHECK_DELAY = 5           # Check every 5 seconds
 LOG_DIR = "logs"          # Folder to save CSV files
