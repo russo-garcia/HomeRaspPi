@@ -1,0 +1,15 @@
+# Python Environments & Cache
+*env/
+venv/
+__pycache__/
+
+# Logs & Local Data
+logs/
+*.log
+*.csv
+monitor_log.txt
+bot_log.txt
+
+# Security & API Credentials
+*.json
+.env
