@@ -41,8 +41,8 @@ def compile_digest(days_offset=0):
     calendar_report = get_calendar(days_offset)
     weather_report = get_daily_weather(user_coords['lat'], user_coords['lon'], days_offset)
     
-    return f"{icon} *{header}*\n*{date_str}*\n----------------------------------\n{calendar_report}\n{weather_report}"
-
+    return f"{icon} <b>{header}</b>\n<b>{date_str}</b>\n----------------------------------\n{calendar_report}\n{weather_report}"
+    
 # ─── TELEGRAM LISTENERS ───
 
 @bot.message_handler(commands=['start', 'help'])
@@ -62,32 +62,32 @@ def handle_location(message):
 
 @bot.message_handler(func=lambda msg: msg.text in ["🔄 Update", "/update"])
 def send_update(message):
-    bot.send_message(message.chat.id, get_6_hour_outlook(user_coords['lat'], user_coords['lon']), parse_mode='Markdown')
+    bot.send_message(message.chat.id, get_6_hour_outlook(user_coords['lat'], user_coords['lon']), parse_mode='HTML')
 
 @bot.message_handler(func=lambda msg: msg.text in ["🌅 Today", "/today"])
 def send_today(message):
-    bot.send_message(message.chat.id, compile_digest(0), parse_mode='Markdown')
+    bot.send_message(message.chat.id, compile_digest(0), parse_mode='HTML')
 
 @bot.message_handler(func=lambda msg: msg.text in ["🌙 Tomorrow", "/tomorrow"])
 def send_tomorrow(message):
-    bot.send_message(message.chat.id, compile_digest(1), parse_mode='Markdown')
+    bot.send_message(message.chat.id, compile_digest(1), parse_mode='HTML')
 
 # --- NEW 10-DAY LISTENER ---
-@bot.message_handler(func=lambda msg: msg.text in ["📅 10-Days", "/10days"])
+@bot.message_handler(func=lambda msg: msg.text in [" ^=^s^e 10-Days", "/10days"])
 def send_10_days(message):
-    bot.send_message(message.chat.id, get_10_day_forecast(user_coords['lat'], user_coords['lon']), parse_mode='Markdown')
+    bot.send_message(message.chat.id, get_10_day_forecast(user_coords['lat'], user_coords['lon']), parse_mode='HTML')
 
 # ─── AUTOMATED ALARMS ───
 
 def scheduled_morning_alarm():
     try:
-        bot.send_message(MY_CHAT_ID, compile_digest(0), parse_mode='Markdown')
+        bot.send_message(MY_CHAT_ID, compile_digest(0), parse_mode='HTML')
     except Exception as e:
         print(f"Morning alarm failed: {e}")
 
 def scheduled_evening_alarm():
     try:
-        bot.send_message(MY_CHAT_ID, compile_digest(1), parse_mode='Markdown')
+        bot.send_message(MY_CHAT_ID, compile_digest(1), parse_mode='HTML')
     except Exception as e:
         print(f"Evening alarm failed: {e}")
 
