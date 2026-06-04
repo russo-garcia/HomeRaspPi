@@ -98,4 +98,4 @@ if __name__ == "__main__":
     scheduler.start()
     
     print("🚀 Bot online. Listening for buttons and location pins...")
-    bot.infinity_polling()
+    bot.infinity_polling(timeout=10)

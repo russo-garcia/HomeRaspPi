@@ -15,7 +15,7 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
 HOSTNAME = "8.8.8.8"      # Google DNS
 CHECK_DELAY = 5           # Check every 5 seconds
-LOG_DIR = "logs"          # Folder to save CSV files
+LOG_DIR = "/mnt/usb-logs" # Folder to save CSV files
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 
