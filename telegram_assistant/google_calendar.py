@@ -55,9 +55,9 @@ def get_calendar(days_offset=0):
         
         day_word = "Today's" if days_offset == 0 else "Tomorrow's"
         if not all_events:
-            return f"🗓️ *{day_word} Schedule:*\nNo events scheduled! 🎉\n"
+            return f"🗓️ <b>{day_word} Schedule:</b>\nNo events scheduled! 🎉\n"
 
-        report = f"🗓️ *{day_word} Schedule:*\n"
+        report = f"🗓️ <b>{day_word} Schedule:</b>\n"
         for event in all_events:
             start = event['start'].get('dateTime', event['start'].get('date'))
             if 'T' in start:

@@ -39,15 +39,15 @@ def get_daily_weather(lat, lon, days_offset=0):
         
         target_date = (datetime.now() + timedelta(days=days_offset)).strftime("%Y-%m-%d")
         day_word = "Today" if days_offset == 0 else "Tomorrow"
-        
-        report = f"🌤️ *Weather {day_word}*\n"
+
+        report = f"🌤️ <b>Weather {day_word}</b>\n"
         if days_offset == 0:
             report += f"Currently: {current_temp}°C\n"
             
         report += (
             f"High: {high_temp}°C | Low: {low_temp}°C\n"
             f"Expected Rain: {precip}mm\n\n"
-            f"🌤️ *HOUR-BY-HOUR FORECAST:*\n"
+            f"🌤️ <b>HOUR-BY-HOUR FORECAST:</b>\n"
         )
         
         hourly_rows = []
@@ -59,7 +59,7 @@ def get_daily_weather(lat, lon, days_offset=0):
                 hour_int = int(t.split("T")[1].split(":")[0])
                 if 6 <= hour_int <= 22: 
                     desc = get_wmo_string(code)
-                    hourly_rows.append(f"`{t.split('T')[1]}|{round(temp):2d}°C|💧{prob:2d}%|{desc}`")
+                    hourly_rows.append(f"<code>{t.split('T')[1]}|{round(temp):2d}°C|💧{prob:2d}%|{desc}</code>")
                     
         return report + "\n".join(hourly_rows)
     except Exception as e:
@@ -70,7 +70,7 @@ def get_6_hour_outlook(lat, lon):
         data = fetch_weather_data(lat, lon)
         current_hour_dt = datetime.now().replace(minute=0, second=0, microsecond=0)
         
-        report = f"🔄 *6-HOUR OUTLOOK*:\n----------------------------------\n"
+        report = f"🔄 <b>6-HOUR OUTLOOK</b>:\n----------------------------------\n"
         outlook_rows, count = [], 0
         
         for t, temp, prob, code in zip(
@@ -80,7 +80,7 @@ def get_6_hour_outlook(lat, lon):
             t_dt = datetime.strptime(t, "%Y-%m-%dT%H:%M")
             if t_dt >= current_hour_dt and count < 6:
                 desc = get_wmo_string(code)
-                outlook_rows.append(f"`{t_dt.strftime('%H:%M')}|{round(temp):2d}°C|💧{prob:2d}%|{desc}`")
+                outlook_rows.append(f"<code>{t_dt.strftime('%H:%M')}|{round(temp):2d}°C|💧{prob:2d}%|{desc}</code>")
                 count += 1
                 
         return report + "\n".join(outlook_rows)
@@ -91,7 +91,7 @@ def get_10_day_forecast(lat, lon):
     """Compiles a compact 10-day outlook."""
     try:
         data = fetch_weather_data(lat, lon)
-        report = f"📅 *10-DAY FORECAST*\n----------------------------------\n"
+        report = f"📅 <b>10-DAY FORECAST</b>\n----------------------------------\n"
         rows = []
         
         for t, max_t, min_t, prob, code in zip(
@@ -110,8 +110,8 @@ def get_10_day_forecast(lat, lon):
             
             # Formatted exactly as: Day | % rain | symbol | max min
             # Using 3d and 2d formatting keeps the columns perfectly aligned visually
-            rows.append(f"`{day_str}|💧{prob:3d}%| {emoji} |{round(max_t):2d}° {round(min_t):2d}°`")
-            
+            rows.append(f"<code>{day_str}|💧{prob:3d}%| {emoji} |{round(max_t):2d}° {round(min_t):2d}°</code>")
+
         return report + "\n".join(rows)
     except Exception as e:
         return f"⚠️ 10-Day error: {e}"

@@ -25,7 +25,6 @@ if os.path.exists("location.json"):
 def create_keyboard():
     """Generates the permanent bottom buttons in Telegram."""
     markup = ReplyKeyboardMarkup(resize_keyboard=True)
-    # Added the 10-Days button neatly to the layout
     markup.row(KeyboardButton("🔄 Update"), KeyboardButton("🌅 Today"))
     markup.row(KeyboardButton("🌙 Tomorrow"), KeyboardButton("📅 10-Days"))
     markup.row(KeyboardButton("📍 Send Location", request_location=True))
@@ -34,15 +33,15 @@ def create_keyboard():
 def compile_digest(days_offset=0):
     target_date = datetime.now() + timedelta(days=days_offset)
     date_str = target_date.strftime("%A, %d %B %Y").upper()
-    
+
     header = "MORNING DIGEST" if days_offset == 0 else "EVENING PREVIEW"
     icon = "🌅" if days_offset == 0 else "🌙"
-    
+
     calendar_report = get_calendar(days_offset)
     weather_report = get_daily_weather(user_coords['lat'], user_coords['lon'], days_offset)
-    
+
     return f"{icon} <b>{header}</b>\n<b>{date_str}</b>\n----------------------------------\n{calendar_report}\n{weather_report}"
-    
+
 # ─── TELEGRAM LISTENERS ───
 
 @bot.message_handler(commands=['start', 'help'])
@@ -54,10 +53,10 @@ def handle_location(message):
     global user_coords
     user_coords['lat'] = message.location.latitude
     user_coords['lon'] = message.location.longitude
-    
+
     with open("location.json", "w") as f:
         json.dump(user_coords, f)
-        
+
     bot.reply_to(message, "✅ Exact GPS location saved! Your weather data is now pin-pointed.", reply_markup=create_keyboard())
 
 @bot.message_handler(func=lambda msg: msg.text in ["🔄 Update", "/update"])
@@ -73,7 +72,8 @@ def send_tomorrow(message):
     bot.send_message(message.chat.id, compile_digest(1), parse_mode='HTML')
 
 # --- NEW 10-DAY LISTENER ---
-@bot.message_handler(func=lambda msg: msg.text in [" ^=^s^e 10-Days", "/10days"])
+@bot.message_handler(func=lambda msg: msg.text in ["📅 10-Days", "/10days"])
+
 def send_10_days(message):
     bot.send_message(message.chat.id, get_10_day_forecast(user_coords['lat'], user_coords['lon']), parse_mode='HTML')
 
@@ -96,6 +96,6 @@ if __name__ == "__main__":
     scheduler.add_job(scheduled_morning_alarm, 'cron', hour=5, minute=15)
     scheduler.add_job(scheduled_evening_alarm, 'cron', hour=21, minute=0)
     scheduler.start()
-    
+
     print("🚀 Bot online. Listening for buttons and location pins...")
     bot.infinity_polling(timeout=10)
