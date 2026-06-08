@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
 from telebot.types import ReplyKeyboardMarkup, KeyboardButton
 from dotenv import load_dotenv
+import google.generativeai as genai
 
 load_dotenv()
 
@@ -15,6 +16,9 @@ from google_calendar import get_calendar
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 MY_CHAT_ID = os.getenv("MY_CHAT_ID")
 bot = telebot.TeleBot(BOT_TOKEN)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+genai.configure(api_key=GEMINI_API_KEY)
+ai_model = genai.GenerativeModel('gemini-2.5-flash')
 
 user_coords = {"lat": 53.5511, "lon": 9.9937}
 
@@ -76,6 +80,49 @@ def send_tomorrow(message):
 
 def send_10_days(message):
     bot.send_message(message.chat.id, get_10_day_forecast(user_coords['lat'], user_coords['lon']), parse_mode='HTML')
+
+# --- THE AI BRAIN (Must be the last listener!) ---
+@bot.message_handler(func=lambda msg: True)
+def handle_natural_language(message):
+    # Show the "typing..." status in Telegram so you know it's thinking
+    bot.send_chat_action(message.chat.id, 'typing') 
+
+    try:
+        # 1. Gather the invisible context
+        cal_today = get_calendar(0)
+        cal_tomorrow = get_calendar(1)
+        weather_today = get_daily_weather(user_coords['lat'], user_coords['lon'], 0)
+        weather_tomorrow = get_daily_weather(user_coords['lat'], user_coords['lon'], 1)
+#       weather_context = get_6_hour_outlook(user_coords['lat'], user_coords['lon'])
+        current_time = datetime.now().strftime("%H:%M")
+
+        # 2. Build the secret System Prompt
+        system_prompt = f"""
+        You are an elite, concise personal assistant.
+        The current time is {current_time}.
+       
+       [TODAY'S DATA]
+        Schedule: {cal_today}
+        Weather: {weather_today}
+        
+        [TOMORROW'S DATA]
+        Schedule: {cal_tomorrow}
+        Weather: {weather_tomorrow}
+        
+        The user just sent this message: "{message.text}"
+        
+        Analyze the schedule and weather to answer the user directly and naturally. 
+        CRITICAL: Do NOT use markdown formatting (no asterisks, no underscores). Use plain text and emojis only.
+        """
+
+        # 3. Fire it off to Gemini
+        response = ai_model.generate_content(system_prompt)
+        
+        # 4. Deliver the answer
+        bot.reply_to(message, response.text)
+
+    except Exception as e:
+        bot.reply_to(message, f"🧠 AI Engine hiccup: {e}")
 
 # ─── AUTOMATED ALARMS ───
 
