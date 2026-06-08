@@ -1,5 +1,6 @@
 import datetime
 import os.path
+import urllib.parse
 from zoneinfo import ZoneInfo
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -53,7 +54,13 @@ def get_calendar(days_offset=0):
             
         all_events.sort(key=get_start_time)
         
-        day_word = "Today's" if days_offset == 0 else "Tomorrow's"
+        if days_offset == 0:
+            day_word = "Today's"
+        elif days_offset == 1:
+            day_word = "Tomorrow's"
+        else:
+            day_word = target_date.strftime("%A") + "'s"
+
         if not all_events:
             return f"🗓️ <b>{day_word} Schedule:</b>\nNo events scheduled! 🎉\n"
 
@@ -68,7 +75,16 @@ def get_calendar(days_offset=0):
                 time_str = dt_local.strftime("%H:%M")
             else:
                 time_str = "All Day"
-            report += f"• {time_str} - {event['summary']}\n"
+                
+            # Process Location for Google Maps Hyperlink
+            location = event.get('location')
+            location_tag = ""
+            if location:
+                safe_address = urllib.parse.quote(location)
+                maps_url = f"https://www.google.com/maps/search/?api=1&query={safe_address}"
+                location_tag = f" - <a href='{maps_url}'>📍 Go</a>"
+                
+            report += f"• {time_str} - {event['summary']}{location_tag}\n"
             
         return report
 

@@ -29,9 +29,9 @@ if os.path.exists("location.json"):
 def create_keyboard():
     """Generates the permanent bottom buttons in Telegram."""
     markup = ReplyKeyboardMarkup(resize_keyboard=True)
-    markup.row(KeyboardButton("🔄 Update"), KeyboardButton("🌅 Today"))
-    markup.row(KeyboardButton("🌙 Tomorrow"), KeyboardButton("📅 10-Days"))
-    markup.row(KeyboardButton("📍 Send Location", request_location=True))
+    markup.row(KeyboardButton("🗓️ Today"), KeyboardButton("📆 Tomorrow"))
+    markup.row(KeyboardButton("📊 10-Days"), KeyboardButton("🌴 Weekend"))
+    markup.row(KeyboardButton("🔄 Update"), KeyboardButton("📍 Send Location", request_location=True))
     return markup
 
 def compile_digest(days_offset=0):
@@ -44,7 +44,63 @@ def compile_digest(days_offset=0):
     calendar_report = get_calendar(days_offset)
     weather_report = get_daily_weather(user_coords['lat'], user_coords['lon'], days_offset)
 
-    return f"{icon} <b>{header}</b>\n<b>{date_str}</b>\n----------------------------------\n{calendar_report}\n{weather_report}"
+    # Let Gemini generate a quick, smart 1-2 sentence overview of the day
+    try:
+        prompt = f"""
+        Review this schedule and weather data and give a very brief, friendly 1-2 sentence commentary.
+        Schedule: {calendar_report}
+        Weather: {weather_report}
+        CRITICAL: Do NOT use markdown or bold asterisks. Keep it tight and conversational.
+        """
+        gemini_comment = ai_model.generate_content(prompt).text.strip()
+        ai_intro = f"\n✨ <i>{gemini_comment}</i>\n"
+    except Exception:
+        ai_intro = "\n"
+
+    return f"{icon} <b>{header}</b>\n<b>{date_str}</b>\n----------------------------------{ai_intro}\n{calendar_report}\n{weather_report}"
+
+def compile_weekend_digest():
+    try:
+        # 1. Calculate how many days away Saturday (5) and Sunday (6) are
+        now = datetime.now(TZ)
+        today_weekday = now.weekday() 
+        
+        days_to_sat = (5 - today_weekday) % 7
+        days_to_sun = (6 - today_weekday) % 7
+        
+        # 2. Grab the raw weather data
+        weather_sat = get_daily_weather(user_coords['lat'], user_coords['lon'], days_to_sat)
+        weather_sun = get_daily_weather(user_coords['lat'], user_coords['lon'], days_to_sun)
+        
+        # 3. Let Gemini write the conversational summary
+        prompt = f"""
+        Write a short, friendly weather forecast for this weekend. 
+        Saturday data: {weather_sat}
+        Sunday data: {weather_sun}
+        Format it as a single conversational paragraph. 
+        CRITICAL: Do NOT use markdown (no asterisks or bold text). Use emojis naturally.
+        """
+        weather_summary = ai_model.generate_content(prompt).text.strip()
+        
+        # 4. Grab the safe, hyperlinked calendar data
+        cal_sat = get_calendar(days_to_sat)
+        cal_sun = get_calendar(days_to_sun)
+        
+        # 5. Format the header dates (e.g., Saturday, Jun 13)
+        date_sat = (now + timedelta(days=days_to_sat)).strftime("%A, %b %d")
+        date_sun = (now + timedelta(days=days_to_sun)).strftime("%A, %b %d")
+        
+        # 6. Assemble the final Masterpiece
+        msg = f"🌴 <b>Weekend Digest | {date_sat} - {date_sun}</b>\n\n"
+        msg += f"{weather_summary}\n\n"
+        msg += f"<b>Your Events:</b>\n\n"
+        msg += f"{cal_sat}\n"
+        msg += f"{cal_sun}"
+        
+        return msg
+
+    except Exception as e:
+        return f"⚠️ Weekend Digest error: {e}"
 
 # ─── TELEGRAM LISTENERS ───
 
@@ -67,17 +123,27 @@ def handle_location(message):
 def send_update(message):
     bot.send_message(message.chat.id, get_6_hour_outlook(user_coords['lat'], user_coords['lon']), parse_mode='HTML')
 
-@bot.message_handler(func=lambda msg: msg.text in ["🌅 Today", "/today"])
+@bot.message_handler(func=lambda msg: msg.text in ["🗓️ Today", "/today"])
 def send_today(message):
     bot.send_message(message.chat.id, compile_digest(0), parse_mode='HTML')
 
-@bot.message_handler(func=lambda msg: msg.text in ["🌙 Tomorrow", "/tomorrow"])
+@bot.message_handler(func=lambda msg: msg.text in ["📆 Tomorrow", "/tomorrow"])
 def send_tomorrow(message):
     bot.send_message(message.chat.id, compile_digest(1), parse_mode='HTML')
 
-# --- NEW 10-DAY LISTENER ---
-@bot.message_handler(func=lambda msg: msg.text in ["📅 10-Days", "/10days"])
+@bot.message_handler(func=lambda message: message.text == '🌴 Weekend')
+def send_weekend_update(message):
+    # Show the "typing..." animation while Gemini writes the weather paragraph
+    bot.send_chat_action(message.chat.id, 'typing') 
+    
+    # Call the hybrid function we built
+    digest = compile_weekend_digest()
+    
+    # Send the final masterpiece to Telegram (ensure HTML is enabled for the Map links!)
+    bot.send_message(message.chat.id, digest, parse_mode='HTML', disable_web_page_preview=True)
 
+# --- NEW 10-DAY LISTENER ---
+@bot.message_handler(func=lambda msg: msg.text in ["📊 10-Days", "/10days"])
 def send_10_days(message):
     bot.send_message(message.chat.id, get_10_day_forecast(user_coords['lat'], user_coords['lon']), parse_mode='HTML')
 
